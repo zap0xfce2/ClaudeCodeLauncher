@@ -11,6 +11,7 @@ import tty
 from claude_code_launcher.constants import (
     ANSI_HIDE_CURSOR,
     ANSI_SHOW_CURSOR,
+    BANNER_SHELL_KEY,
     CLEAR_BINARY,
     ESC_SEQUENCE_READ_SIZE,
     ESC_SEQUENCE_TIMEOUT,
@@ -53,30 +54,34 @@ def _has_pending_input(fd: int) -> bool:
     return bool(readable)
 
 
-def _wait_for_escape() -> None:
-    """Blockiert bis zu einem einzelnen ESC oder Ctrl+C; Escape-Sequenzen (z. B. Pfeiltasten) werden verworfen."""
+def _wait_for_dismiss() -> bool:
+    """Blockiert bis ESC, Ctrl+C oder BANNER_SHELL_KEY; True = Shell angefordert.
+    Escape-Sequenzen (z. B. Pfeiltasten) werden verworfen."""
     if not sys.stdin.isatty():
-        return
+        return False
     fd = sys.stdin.fileno()
     old_settings = termios.tcgetattr(fd)
     try:
         tty.setcbreak(fd)
         while True:
-            if os.read(fd, 1) != bytes([KEY_ESC]):
+            key = os.read(fd, 1)
+            if key == BANNER_SHELL_KEY.encode():
+                return True
+            if key != bytes([KEY_ESC]):
                 continue
             if not _has_pending_input(fd):
-                return
+                return False
             while _has_pending_input(fd):
                 os.read(fd, ESC_SEQUENCE_READ_SIZE)
     except KeyboardInterrupt:
         # Ctrl+C schließt nur den Banner, nicht den ganzen Launcher
-        return
+        return False
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
 
 
-def show_session_banner(name: str) -> None:
-    """Zeigt name als zentriertes Vollbild-Banner, bis ESC gedrückt wird."""
+def show_session_banner(name: str) -> bool:
+    """Zeigt name als zentriertes Vollbild-Banner bis ESC/Ctrl+C/BANNER_SHELL_KEY; True = Shell angefordert."""
     subprocess.run([CLEAR_BINARY], check=False)
     size = shutil.get_terminal_size()
     art = _render_art(name, size.columns)
@@ -85,7 +90,7 @@ def show_session_banner(name: str) -> None:
         _print_colored(art)
         # Erst nach lolcat, da lolcat den Cursor wieder einblendet
         print(ANSI_HIDE_CURSOR, end="", flush=True)
-        _wait_for_escape()
+        return _wait_for_dismiss()
     finally:
         print(ANSI_SHOW_CURSOR, end="", flush=True)
         subprocess.run([CLEAR_BINARY], check=False)

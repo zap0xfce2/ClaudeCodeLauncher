@@ -385,10 +385,12 @@ class LauncherApp:
         self._activate_and_show_session(name.strip())
 
     def _activate_and_show_session(self, name: str) -> None:
-        """Aktiviert Session für alle Instanzen, zeigt Banner bis ESC, deaktiviert danach."""
+        """Aktiviert Session für alle Instanzen, zeigt Banner bis ESC, deaktiviert danach.
+        Shell-Taste im Banner öffnet eine Shell, nach deren Ende erscheint der Banner erneut."""
         self.config_manager.set_active_session(name)
         try:
-            show_session_banner(name)
+            while show_session_banner(name):
+                self.handle_shell()
         finally:
             self.config_manager.clear_active_session(name)
 

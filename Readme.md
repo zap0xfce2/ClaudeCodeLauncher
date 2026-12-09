@@ -8,7 +8,7 @@ Ich wollte Claude Code nicht direkt in meinen Projekten rumfuhrwerken lassen und
 
 ## Features
 
-- **Session-Management** – Neue Session im Workspace starten; benannte Sessions (Menüpunkt „🔖 Sessions“, Hotkey `n`) werden in `config.toml` gespeichert. Die gewählte Session wird aktiv, als Vollbild-Banner angezeigt (`figlet`/`lolcat`, `ESC` oder `Ctrl+C` beendet Banner und Session) und beim Start als `claude --name <session>` übergeben – gedacht für mehrere parallele Launcher-Instanzen (eine zeigt den Banner, eine startet Claude)
+- **Session-Management** – Neue Session im Workspace starten; benannte Sessions (Menüpunkt „🔖 Sessions“, Hotkey `n`) werden in `config.toml` gespeichert. Die gewählte Session wird aktiv, als Vollbild-Banner angezeigt (`figlet`/`lolcat`, `ESC` oder `Ctrl+C` beendet Banner und Session, `t` öffnet eine Shell im Workspace und kehrt nach `exit` zum Banner zurück) und beim Start als `claude --name <session>` übergeben – gedacht für mehrere parallele Launcher-Instanzen (eine zeigt den Banner, eine startet Claude)
 - **Export / Import** – Workspace als Backup sichern und wiederherstellen (Folder-Modus via `rsync`: Löschungen im Workspace werden ins Exportziel übertragen); jeder Export warnt, wenn das Ziel vom letzten Import-Pfad abweicht (außer seit diesem Import wurde der Workspace resettet); im Folder-Modus zeigt eine Fortschrittszeile den Stand in % (Basis: Anzahl übertragener/gelöschter Einträge, nicht Bytes – ein rsync-Probelauf zählt vorab und zeigt dabei live „zähle Einträge … N“)
 - **Single-File-Modus** – Einzelne Dateien exportieren oder importieren
 - **SSH-Remote-Ziele** – Export/Import unterstützen neben lokalen Pfaden auch rsync-Remote-Ziele im SSH-Style (`user@host:/pfad` oder `host:/pfad`), sowohl im Folder- als auch im Single-File-Modus
@@ -163,7 +163,7 @@ ignore_patterns = [".*", ".git", ".env", "*.pyc", "__pycache__"]
 | `p`                 | Prompts verwalten (konfigurierbarer Prompt-Manager, siehe `prompt_manager_binary`/`prompt_manager_args`)      |
 | `e`                 | Export zum ersten Export-History-Eintrag (wie jeder Export: warnt, wenn der Pfad vom letzten Import abweicht) |
 | `i`                 | Import vom ersten Import-History-Eintrag (mit bestehender Lösch-Rückfrage)                                    |
-| `n`                 | Sessions verwalten (Auswahl zeigt Banner, `ESC` beendet ihn und deaktiviert die Session)                      |
+| `n`                 | Sessions verwalten (Auswahl zeigt Banner, `ESC` beendet ihn und deaktiviert die Session, `t` öffnet eine Shell)                      |
 | `x`                 | `ask_for_reset` togglen (nicht mehr im Footer, nur im Cheatsheet)                                             |
 | `o`                 | `dont_ask_on_export_overwrite` togglen (nicht mehr im Footer, nur im Cheatsheet)                              |
 | `q`                 | Beenden                                                                                                       |

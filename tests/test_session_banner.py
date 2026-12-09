@@ -40,15 +40,24 @@ def _interrupting_read(fd: int, size: int) -> bytes:
     raise KeyboardInterrupt
 
 
-def test_wait_for_escape_returns_without_tty(monkeypatch):
+def test_wait_for_dismiss_returns_without_tty(monkeypatch):
     monkeypatch.setattr(sys, "stdin", _FakeStdin(is_tty=False))
-    assert session_banner._wait_for_escape() is None
+    assert session_banner._wait_for_dismiss() is False
 
 
-def test_wait_for_escape_treats_ctrl_c_as_escape(monkeypatch):
+def test_wait_for_dismiss_treats_ctrl_c_as_escape(monkeypatch):
     monkeypatch.setattr(sys, "stdin", _FakeStdin(is_tty=True))
     monkeypatch.setattr(session_banner.termios, "tcgetattr", lambda fd: [])
     monkeypatch.setattr(session_banner.termios, "tcsetattr", lambda fd, when, attrs: None)
     monkeypatch.setattr(session_banner.tty, "setcbreak", lambda fd: None)
     monkeypatch.setattr(session_banner.os, "read", _interrupting_read)
-    assert session_banner._wait_for_escape() is None
+    assert session_banner._wait_for_dismiss() is False
+
+
+def test_wait_for_dismiss_requests_shell_on_shell_key(monkeypatch):
+    monkeypatch.setattr(sys, "stdin", _FakeStdin(is_tty=True))
+    monkeypatch.setattr(session_banner.termios, "tcgetattr", lambda fd: [])
+    monkeypatch.setattr(session_banner.termios, "tcsetattr", lambda fd, when, attrs: None)
+    monkeypatch.setattr(session_banner.tty, "setcbreak", lambda fd: None)
+    monkeypatch.setattr(session_banner.os, "read", lambda fd, size: b"t")
+    assert session_banner._wait_for_dismiss() is True

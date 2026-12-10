@@ -13,15 +13,14 @@ from collections.abc import Callable
 from claude_code_launcher.constants import (
     ANSI_HIDE_CURSOR,
     ANSI_SHOW_CURSOR,
+    BANNER_FILL_CHAR,
+    BANNER_FONTS_WIDEST_FIRST,
     BANNER_KEY_ACTIONS,
+    BANNER_UNWRAPPED_WIDTH,
     CLEAR_BINARY,
     ESC_SEQUENCE_READ_SIZE,
     ESC_SEQUENCE_TIMEOUT,
-    FIGLET_BINARY,
-    FIGLET_FILL_CHAR,
-    FIGLET_FONT_STROKE_CHAR,
-    FIGLET_FONTS_WIDEST_FIRST,
-    FIGLET_UNWRAPPED_WIDTH,
+    FIGLET_STROKE_CHAR,
     KEY_ESC,
     LOLCAT_BINARY,
 )
@@ -32,37 +31,38 @@ def _banner_top_offset(rows: int, art_height: int) -> int:
     return max(0, (rows - art_height) // 2)
 
 
-def _figlet(name: str, font: str) -> str | None:
-    """Ungebrochene figlet-Art des Namens; None ohne figlet oder Font."""
+def _render_with(binary: str, font: str, name: str) -> str | None:
+    """Ungebrochene toilet/figlet-Art des Namens ohne Leerzeilen drumherum; None ohne Binary oder Font."""
     try:
         result = subprocess.run(
-            # "--" verhindert, dass ein Name mit führendem "-" als figlet-Option gilt
-            [FIGLET_BINARY, "-f", font, "-w", str(FIGLET_UNWRAPPED_WIDTH), "--", name],
+            # "--" verhindert, dass ein Name mit führendem "-" als Option gilt (toilet und figlet)
+            [binary, "-f", font, "-w", str(BANNER_UNWRAPPED_WIDTH), "--", name],
             capture_output=True,
             text=True,
             check=True,
         )
     except (OSError, subprocess.CalledProcessError):
         return None
-    return result.stdout.rstrip("\n")
+    # Die Fonts haben Leerzeilen über und unter den Buchstaben, die die vertikale Zentrierung verschieben
+    return "\n".join(line.rstrip() for line in result.stdout.splitlines()).strip("\n")
 
 
 def _center_block(art: str, cols: int) -> str:
     """Rückt alle Zeilen gleich weit ein, damit die Buchstaben untereinander ausgerichtet bleiben."""
-    lines = art.split("\n")
-    width = max(len(line.rstrip()) for line in lines)
-    padding = " " * ((cols - width) // 2)
-    return "\n".join(padding + line for line in lines)
+    padding = " " * ((cols - _art_width(art)) // 2)
+    return "\n".join(padding + line for line in art.split("\n"))
+
+
+def _art_width(art: str) -> int:
+    return max(len(line) for line in art.split("\n"))
 
 
 def _render_art(name: str, cols: int) -> str:
-    """Name im größten gefüllten Font, der in cols passt; sonst zentrierter Klartext."""
-    for font in FIGLET_FONTS_WIDEST_FIRST:
-        art = _figlet(name, font)
-        if art is None:
-            continue
-        if max(len(line.rstrip()) for line in art.split("\n")) <= cols:
-            return _center_block(art, cols).replace(FIGLET_FONT_STROKE_CHAR, FIGLET_FILL_CHAR)
+    """Name im größten Block-Font, der in cols passt; sonst zentrierter Klartext."""
+    for binary, font in BANNER_FONTS_WIDEST_FIRST:
+        art = _render_with(binary, font, name)
+        if art is not None and _art_width(art) <= cols:
+            return _center_block(art, cols).replace(FIGLET_STROKE_CHAR, BANNER_FILL_CHAR)
     return name.center(cols)
 
 

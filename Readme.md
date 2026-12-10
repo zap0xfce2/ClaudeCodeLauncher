@@ -8,7 +8,7 @@ Ich wollte Claude Code nicht direkt in meinen Projekten rumfuhrwerken lassen und
 
 ## Features
 
-- **Session-Management** – Neue Session im Workspace starten; benannte Sessions (Menüpunkt „🔖 Sessions“, Hotkey `n`) werden in `config.toml` gespeichert. Die gewählte Session wird aktiv, als Vollbild-Banner angezeigt (`figlet`/`lolcat`, gefüllte Schrift, die je nach Namenslänge und Fensterbreite kleiner wird, zentriert sich bei Größenänderung des Fensters neu, `ESC` oder `Ctrl+C` beendet Banner und Session, `t` öffnet eine Shell im Workspace und kehrt nach `exit` zum Banner zurück, `e` startet den Quick-Export und kehrt danach zum Banner zurück) und beim Start als `claude --name <session>` übergeben – gedacht für mehrere parallele Launcher-Instanzen (eine zeigt den Banner, eine startet Claude)
+- **Session-Management** – Neue Session im Workspace starten; benannte Sessions (Menüpunkt „🔖 Sessions“, Hotkey `n`) werden in `config.toml` gespeichert. Die gewählte Session wird aktiv, als Vollbild-Banner angezeigt (`toilet`/`lolcat`, Block-Schrift, die je nach Namenslänge und Fensterbreite kleiner wird, zentriert sich bei Größenänderung des Fensters neu, `ESC` oder `Ctrl+C` beendet Banner und Session, `t` öffnet eine Shell im Workspace und kehrt nach `exit` zum Banner zurück, `e` startet den Quick-Export und kehrt danach zum Banner zurück) und beim Start als `claude --name <session>` übergeben – gedacht für mehrere parallele Launcher-Instanzen (eine zeigt den Banner, eine startet Claude)
 - **Export / Import** – Workspace als Backup sichern und wiederherstellen (Folder-Modus via `rsync`: Löschungen im Workspace werden ins Exportziel übertragen); jeder Export warnt, wenn das Ziel vom letzten Import-Pfad abweicht (außer seit diesem Import wurde der Workspace resettet); im Folder-Modus zeigt eine Fortschrittszeile den Stand in % (Basis: Anzahl übertragener/gelöschter Einträge, nicht Bytes – ein rsync-Probelauf zählt vorab und zeigt dabei live „zähle Einträge … N“)
 - **Single-File-Modus** – Einzelne Dateien exportieren oder importieren
 - **SSH-Remote-Ziele** – Export/Import unterstützen neben lokalen Pfaden auch rsync-Remote-Ziele im SSH-Style (`user@host:/pfad` oder `host:/pfad`), sowohl im Folder- als auch im Single-File-Modus
@@ -27,7 +27,7 @@ Ich wollte Claude Code nicht direkt in meinen Projekten rumfuhrwerken lassen und
 
 - Python 3.11+
 - `rsync` (für Export/Import, Folder- wie Single-File-Modus, auch für SSH-Remote-Ziele; auf macOS vorinstalliert)
-- `figlet` und `lolcat` (optional, nur für den Session-Banner; ohne `lolcat` ungefärbt, ohne `figlet` als einfacher Text)
+- `toilet` und `lolcat` (optional, nur für den Session-Banner, z. B. `brew install toilet lolcat`; ohne `lolcat` ungefärbt, ohne `toilet` mit `figlet`-Fonts, ohne beides als einfacher Text)
 - Prompt-Manager-CLI (optional, nur für „Prompts verwalten"; Name/Argumente über `prompt_manager_binary`/`prompt_manager_args` in `config.toml` konfigurierbar, Default [`qDrover`](https://github.com/zap0xfce2/qDrover))
 - [Task](https://taskfile.dev) (nur für den Build)
 - [uv](https://docs.astral.sh/uv/) (Dependency-Management; installiert auch [Nuitka](https://nuitka.net) für den Build)

@@ -13,7 +13,7 @@ from collections.abc import Callable
 from claude_code_launcher.constants import (
     ANSI_HIDE_CURSOR,
     ANSI_SHOW_CURSOR,
-    BANNER_SHELL_KEY,
+    BANNER_KEY_ACTIONS,
     CLEAR_BINARY,
     ESC_SEQUENCE_READ_SIZE,
     ESC_SEQUENCE_TIMEOUT,
@@ -56,11 +56,11 @@ def _has_pending_input(fd: int) -> bool:
     return bool(readable)
 
 
-def _wait_for_dismiss(redraw: Callable[[], None]) -> bool:
-    """Blockiert bis ESC, Ctrl+C oder BANNER_SHELL_KEY; True = Shell angefordert.
+def _wait_for_dismiss(redraw: Callable[[], None]) -> str | None:
+    """Blockiert bis ESC, Ctrl+C (beide None) oder eine Taste aus BANNER_KEY_ACTIONS (wird zurückgegeben).
     Escape-Sequenzen (z. B. Pfeiltasten) werden verworfen, Fenstergrößen-Änderungen rufen redraw."""
     if not sys.stdin.isatty():
-        return False
+        return None
     fd = sys.stdin.fileno()
     old_settings = termios.tcgetattr(fd)
     # os.read wird nach dem Handler automatisch fortgesetzt (PEP 475), der Banner bleibt aktiv
@@ -69,17 +69,17 @@ def _wait_for_dismiss(redraw: Callable[[], None]) -> bool:
         tty.setcbreak(fd)
         while True:
             key = os.read(fd, 1)
-            if key == BANNER_SHELL_KEY.encode():
-                return True
+            if key.decode(errors="ignore") in BANNER_KEY_ACTIONS:
+                return key.decode()
             if key != bytes([KEY_ESC]):
                 continue
             if not _has_pending_input(fd):
-                return False
+                return None
             while _has_pending_input(fd):
                 os.read(fd, ESC_SEQUENCE_READ_SIZE)
     except KeyboardInterrupt:
         # Ctrl+C schließt nur den Banner, nicht den ganzen Launcher
-        return False
+        return None
     finally:
         signal.signal(signal.SIGWINCH, old_winch_handler)
         termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
@@ -96,8 +96,8 @@ def _draw_banner(name: str) -> None:
     print(ANSI_HIDE_CURSOR, end="", flush=True)
 
 
-def show_session_banner(name: str) -> bool:
-    """Zeigt name als zentriertes Vollbild-Banner bis ESC/Ctrl+C/BANNER_SHELL_KEY; True = Shell angefordert."""
+def show_session_banner(name: str) -> str | None:
+    """Zeigt name als zentriertes Vollbild-Banner bis ESC/Ctrl+C (None) oder eine BANNER_KEY_ACTIONS-Taste."""
     try:
         _draw_banner(name)
         return _wait_for_dismiss(lambda: _draw_banner(name))

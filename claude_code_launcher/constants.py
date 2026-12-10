@@ -111,8 +111,8 @@ ANSI_SHOW_CURSOR = "\x1b[?25h"
 ESC_SEQUENCE_TIMEOUT = 0.05
 # Maximal pro Lesezugriff verworfene Bytes einer Escape-Sequenz
 ESC_SEQUENCE_READ_SIZE = 32
-# Öffnet aus dem Banner eine Shell, identisch zum Hauptmenü-Hotkey
-BANNER_SHELL_KEY = "t"
+# Banner-Tasten → Menü-Action (handle_action), identisch zu den Hauptmenü-Hotkeys; danach erscheint der Banner erneut
+BANNER_KEY_ACTIONS = {"t": "shell", "e": "export_first"}
 
 # --- Shell / Login-Shell-PATH ---
 DEFAULT_SHELL = "/bin/zsh"

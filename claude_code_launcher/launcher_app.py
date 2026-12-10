@@ -10,6 +10,7 @@ from typing import Any
 from .config_manager import ConfigManager
 from .constants import (
     ACTION_TO_SHORTCUT,
+    BANNER_KEY_ACTIONS,
     CLEAR_BINARY,
     DEFAULT_SHELL,
     SELECT_ACTION_CHOOSE,
@@ -386,11 +387,11 @@ class LauncherApp:
 
     def _activate_and_show_session(self, name: str) -> None:
         """Aktiviert Session für alle Instanzen, zeigt Banner bis ESC, deaktiviert danach.
-        Shell-Taste im Banner öffnet eine Shell, nach deren Ende erscheint der Banner erneut."""
+        Banner-Tasten (Shell, Quick-Export) führen ihre Aktion aus, danach erscheint der Banner erneut."""
         self.config_manager.set_active_session(name)
         try:
-            while show_session_banner(name):
-                self.handle_shell()
+            while (key := show_session_banner(name)) is not None:
+                self.handle_action(BANNER_KEY_ACTIONS[key])
         finally:
             self.config_manager.clear_active_session(name)
 

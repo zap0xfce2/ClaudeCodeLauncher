@@ -104,8 +104,10 @@ CLEAR_BINARY = "/usr/bin/clear"
 
 # --- Session-Banner (session_banner.py, beide Binaries optional) ---
 FIGLET_BINARY = "figlet"
-# banner3 zeichnet Buchstaben aus "#", die durch FIGLET_FILL_CHAR zu gefüllten Blöcken werden
-FIGLET_FONT = "banner3"
+# Gefüllte Fonts (Striche aus "#"), absteigend nach Größe: kurzer Name groß, langer klein
+FIGLET_FONTS_WIDEST_FIRST = ("banner3", "banner", "3x5")
+# Breiter als jedes Terminal, damit figlet nie umbricht und die echte Breite messbar ist
+FIGLET_UNWRAPPED_WIDTH = 10_000
 FIGLET_FONT_STROKE_CHAR = "#"
 FIGLET_FILL_CHAR = "█"
 LOLCAT_BINARY = "lolcat"

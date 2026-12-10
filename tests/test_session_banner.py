@@ -33,7 +33,31 @@ def test_render_art_fills_letters_with_blocks(monkeypatch):
         "run",
         lambda cmd, **kwargs: subprocess.CompletedProcess(cmd, 0, stdout="## #\n"),
     )
-    assert _render_art("x", 80) == "██ █"
+    assert _render_art("x", 4) == "██ █"
+
+
+def _fake_figlet_by_font(art_by_font: dict[str, str]):
+    def fake_run(cmd, **kwargs):
+        font = cmd[cmd.index("-f") + 1]
+        return subprocess.CompletedProcess(cmd, 0, stdout=art_by_font[font] + "\n")
+
+    return fake_run
+
+
+def test_render_art_falls_back_to_narrower_font(monkeypatch):
+    monkeypatch.setattr(
+        session_banner, "FIGLET_FONTS_WIDEST_FIRST", ("wide", "narrow")
+    )
+    monkeypatch.setattr(
+        subprocess, "run", _fake_figlet_by_font({"wide": "######", "narrow": "##"})
+    )
+    assert _render_art("x", 4) == " ██"
+
+
+def test_render_art_falls_back_to_plain_text_when_no_font_fits(monkeypatch):
+    monkeypatch.setattr(session_banner, "FIGLET_FONTS_WIDEST_FIRST", ("wide",))
+    monkeypatch.setattr(subprocess, "run", _fake_figlet_by_font({"wide": "######"}))
+    assert _render_art("x", 3) == " x "
 
 
 class _FakeStdin:

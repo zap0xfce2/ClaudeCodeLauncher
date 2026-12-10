@@ -307,9 +307,40 @@ def test_export_gitignore_filter_args_uses_workspace_gitignore(tmp_path):
     config_manager.config["respect_gitignore"] = True
     manager = WorkspaceManager(tmp_path, config_manager)
 
-    assert manager._export_gitignore_filter_args() == [
+    assert manager._export_gitignore_filter_args()[-1] == (
         f"--filter=merge,- {tmp_path / '.gitignore'}"
-    ]
+    )
+
+
+def test_import_from_respects_gitignore_still_imports_claude_md(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / ".gitignore").write_text("CLAUDE.md\n")
+    (source / "CLAUDE.md").write_text("instructions")
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    config_manager = ConfigManager(tmp_path / "config.toml")
+    config_manager.config["respect_gitignore"] = True
+    manager = WorkspaceManager(workspace, config_manager)
+
+    manager.import_from(source)
+
+    assert (workspace / "CLAUDE.md").read_text() == "instructions"
+
+
+def test_export_to_respects_gitignore_still_exports_claude_md(tmp_path):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    (workspace / ".gitignore").write_text("CLAUDE.md\n")
+    (workspace / "CLAUDE.md").write_text("instructions")
+    destination = tmp_path / "destination"
+    config_manager = ConfigManager(tmp_path / "config.toml")
+    config_manager.config["respect_gitignore"] = True
+    manager = WorkspaceManager(workspace, config_manager)
+
+    manager.export_to(destination)
+
+    assert (destination / "CLAUDE.md").read_text() == "instructions"
 
 
 def test_import_from_with_respect_gitignore_false_imports_gitignored_file(tmp_path):

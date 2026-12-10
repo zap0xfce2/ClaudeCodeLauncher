@@ -88,6 +88,8 @@ RSYNC_DELETE_EXCLUDED_ARG = "--delete-excluded"
 RSYNC_FILE_COPY_ARGS = ["-a"]  # Single-File-Kopie, kein --delete nötig
 RSYNC_GITIGNORE_FILENAME = ".gitignore"
 RSYNC_GITIGNORE_IMPORT_FILTER_ARG = f"--filter=:- {RSYNC_GITIGNORE_FILENAME}"
+# Steht vor den .gitignore-Filtern (first-match-wins): CLAUDE.md enthält Anweisungen und muss immer mit
+RSYNC_GITIGNORE_ALWAYS_INCLUDE_ARG = "--include=CLAUDE.md"
 RSYNC_DRY_RUN_ARG = "--dry-run"
 # --itemize-changes liefert laut rsync-Doku im Probelauf exakt dieselben Zeilen wie im echten Lauf
 RSYNC_ITEMIZE_ARG = "--itemize-changes"

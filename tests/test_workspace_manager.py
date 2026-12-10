@@ -281,13 +281,13 @@ def test_import_from_respects_gitignore_in_source_excludes_listed_file(tmp_path)
     assert sorted(p.name for p in workspace.iterdir()) == [".gitignore", "CLAUDE.md"]
 
 
-def test_export_to_respects_gitignore_in_destination_protects_listed_file(tmp_path):
+def test_export_to_respects_gitignore_in_workspace_protects_listed_file(tmp_path):
     workspace = tmp_path / "workspace"
     workspace.mkdir()
+    (workspace / ".gitignore").write_text(".env\n")
     (workspace / "CLAUDE.md").write_text("new content")
     destination = tmp_path / "destination"
     destination.mkdir()
-    (destination / ".gitignore").write_text(".env\n")
     (destination / ".env").write_text("original secret")
     config_manager = ConfigManager(tmp_path / "config.toml")
     config_manager.config["respect_gitignore"] = True
@@ -299,6 +299,17 @@ def test_export_to_respects_gitignore_in_destination_protects_listed_file(tmp_pa
         "original secret",
         "new content",
     )
+
+
+def test_export_gitignore_filter_args_uses_workspace_gitignore(tmp_path):
+    (tmp_path / ".gitignore").write_text(".env\n")
+    config_manager = ConfigManager(tmp_path / "config.toml")
+    config_manager.config["respect_gitignore"] = True
+    manager = WorkspaceManager(tmp_path, config_manager)
+
+    assert manager._export_gitignore_filter_args() == [
+        f"--filter=merge,- {tmp_path / '.gitignore'}"
+    ]
 
 
 def test_import_from_with_respect_gitignore_false_imports_gitignored_file(tmp_path):
@@ -361,13 +372,6 @@ def test_import_from_without_gitignore_in_source_still_succeeds(tmp_path):
 
     assert (workspace / "CLAUDE.md").read_text() == "content"
 
-
-def test_export_gitignore_filter_args_empty_for_remote_destination_string(tmp_path):
-    config_manager = ConfigManager(tmp_path / "config.toml")
-    config_manager.config["respect_gitignore"] = True
-    manager = WorkspaceManager(tmp_path, config_manager)
-
-    assert manager._export_gitignore_filter_args("user@host:/pfad") == []
 
 @pytest.mark.parametrize(
     ("line", "expected"),

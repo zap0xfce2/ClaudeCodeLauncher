@@ -321,16 +321,16 @@ class WorkspaceManager:
         gegenüber Fehlen – daher ohne Vorab-Check immer anhängbar."""
         return [RSYNC_GITIGNORE_IMPORT_FILTER_ARG] if self._respects_gitignore() else []
 
-    def _export_gitignore_filter_args(self, destination: Path | str) -> list[str]:
-        """merge liest EINMALIG die .gitignore im Wurzelverzeichnis von destination lokal ein –
-        nur für lokale Path-Ziele möglich (SSH-Remote-Export-Ziele bleiben ungeschützt, ohne
-        zusätzlichen SSH-Roundtrip nicht lokal lesbar). Anders als dir-merge bricht merge bei
-        fehlender Datei mit Exit 1 ab, daher Existenz-Check.
+    def _export_gitignore_filter_args(self) -> list[str]:
+        """merge liest die Wurzel-.gitignore des Workspace einmalig lokal ein und schickt die Regeln
+        an den Empfänger – schützt ignorierte Dateien im Ziel vor --delete, auch bei SSH-Zielen.
+        dir-merge statt merge wäre rekursiv, wird von openrsync (macOS) beim Löschen aber ignoriert.
+        merge bricht bei fehlender Datei mit Exit 1 ab, daher Existenz-Check.
         """
-        if not self._respects_gitignore() or not isinstance(destination, Path):
+        gitignore = self.workspace / RSYNC_GITIGNORE_FILENAME
+        if not self._respects_gitignore() or not gitignore.is_file():
             return []
-        gitignore = destination / RSYNC_GITIGNORE_FILENAME
-        return [f"--filter=merge,- {gitignore}"] if gitignore.is_file() else []
+        return [f"--filter=merge,- {gitignore}"]
 
     def matched_ignore_pattern(self, filename: str, pattern_key: str) -> str | None:
         """Erstes zutreffendes Ignore-Pattern für filename unter pattern_key, oder None."""
@@ -364,7 +364,7 @@ class WorkspaceManager:
                 "export_ignore_patterns",
                 delete_excluded=False,
                 progress_label="Export",
-                extra_filter_args=self._export_gitignore_filter_args(destination),
+                extra_filter_args=self._export_gitignore_filter_args(),
             )
             print(f"✓ Erfolgreich exportiert nach: {destination}")
             return OperationResult(success=True)

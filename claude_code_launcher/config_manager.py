@@ -182,7 +182,11 @@ class ConfigManager:
         self.save_config()
 
     def set_active_session(self, name: str) -> None:
-        """Setzt die aktive Session (leer = keine), geteilt über alle Instanzen via config.toml."""
+        """Setzt die aktive Session (leer = keine), geteilt über alle Instanzen via config.toml.
+        Eine bekannte Session rückt dabei an die Spitze der Liste (zuletzt verwendet zuerst)."""
         self.reload()
         self.config["active_session"] = name
+        sessions = self.config.get("sessions", [])
+        if name in sessions:
+            self.config["sessions"] = [name, *(s for s in sessions if s != name)]
         self.save_config()

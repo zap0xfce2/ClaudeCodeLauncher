@@ -216,6 +216,21 @@ def test_set_active_session_persists(tmp_path):
     assert ConfigManager(config_path).config["active_session"] == "a"
 
 
+def test_set_active_session_moves_session_to_top(tmp_path):
+    manager = ConfigManager(tmp_path / "config.toml")
+    manager.add_session("a")
+    manager.add_session("b")
+    manager.set_active_session("a")
+    assert manager.config["sessions"] == ["a", "b"]
+
+
+def test_set_active_session_ignores_unknown_name(tmp_path):
+    manager = ConfigManager(tmp_path / "config.toml")
+    manager.add_session("a")
+    manager.set_active_session("x")
+    assert manager.config["sessions"] == ["a"]
+
+
 def test_rename_session_to_same_name_keeps_it(tmp_path):
     manager = ConfigManager(tmp_path / "config.toml")
     manager.add_session("a")

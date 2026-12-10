@@ -132,7 +132,7 @@ Die Datei `config.toml` wird automatisch im Script-Verzeichnis erstellt und kann
 | `usage_cache`                  | Dict   | `{}`     | Zwischengespeicherte Claude-Nutzungsstatistik der letzten erfolgreichen `openusage`-Abfrage. Automatisch gepflegt, nicht manuell ändern |
 | `prompt_manager_binary`        | string | `"qDrover"` | Binary-Name/Pfad für den Prompt-Manager (Menüpunkt „Prompts verwalten", Hotkey `p`); `~` im Pfad wird aufgelöst                     |
 | `prompt_manager_args`          | Liste  | `[]`     | Zusätzliche Argumente für den Prompt-Manager-Aufruf                                                                                     |
-| `sessions`                     | Liste  | `[]`     | Gespeicherte Session-Namen (neueste zuerst), gepflegt über den Menüpunkt „🔖 Sessions“                                                  |
+| `sessions`                     | Liste  | `[]`     | Gespeicherte Session-Namen (zuletzt verwendete zuerst), gepflegt über den Menüpunkt „🔖 Sessions“                                                  |
 | `active_session`               | string | `""`     | Aktive Session (leer = keine); wird beim Start als `claude --name <session>` übergeben. Automatisch gesetzt, für alle Instanzen auf derselben `config.toml` sichtbar |
 | `last_reset_timestamp`         | string | –        | Zeitstempel des letzten Resets (automatisch gesetzt, nicht manuell ändern); blendet „Letzter Export“/„Letzter Import“ aus, bis wieder exportiert bzw. importiert wird; unterdrückt außerdem die Export-Ziel-Warnung, solange seit dem Reset nicht importiert wurde |
 

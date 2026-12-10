@@ -27,6 +27,15 @@ def test_render_art_passes_name_after_option_terminator(monkeypatch):
     assert calls[0][-2:] == ["--", "-v"]
 
 
+def test_render_art_fills_letters_with_blocks(monkeypatch):
+    monkeypatch.setattr(
+        subprocess,
+        "run",
+        lambda cmd, **kwargs: subprocess.CompletedProcess(cmd, 0, stdout="## #\n"),
+    )
+    assert _render_art("x", 80) == "██ █"
+
+
 class _FakeStdin:
     def __init__(self, is_tty: bool) -> None:
         self._is_tty = is_tty

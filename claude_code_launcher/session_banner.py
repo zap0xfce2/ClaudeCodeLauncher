@@ -18,6 +18,9 @@ from claude_code_launcher.constants import (
     ESC_SEQUENCE_READ_SIZE,
     ESC_SEQUENCE_TIMEOUT,
     FIGLET_BINARY,
+    FIGLET_FILL_CHAR,
+    FIGLET_FONT,
+    FIGLET_FONT_STROKE_CHAR,
     KEY_ESC,
     LOLCAT_BINARY,
 )
@@ -29,18 +32,18 @@ def _banner_top_offset(rows: int, art_height: int) -> int:
 
 
 def _render_art(name: str, cols: int) -> str:
-    """figlet-ASCII-Art des Namens; ohne figlet nur zentrierter Klartext."""
+    """figlet-Art des Namens mit gefüllten Buchstaben; ohne figlet nur zentrierter Klartext."""
     try:
         result = subprocess.run(
             # "--" verhindert, dass ein Name mit führendem "-" als figlet-Option gilt
-            [FIGLET_BINARY, "-c", "-w", str(cols), "--", name],
+            [FIGLET_BINARY, "-f", FIGLET_FONT, "-c", "-w", str(cols), "--", name],
             capture_output=True,
             text=True,
             check=True,
         )
     except (OSError, subprocess.CalledProcessError):
         return name.center(cols)
-    return result.stdout.rstrip("\n")
+    return result.stdout.rstrip("\n").replace(FIGLET_FONT_STROKE_CHAR, FIGLET_FILL_CHAR)
 
 
 def _print_colored(text: str) -> None:

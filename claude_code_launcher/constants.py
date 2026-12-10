@@ -104,6 +104,10 @@ CLEAR_BINARY = "/usr/bin/clear"
 
 # --- Session-Banner (session_banner.py, beide Binaries optional) ---
 FIGLET_BINARY = "figlet"
+# banner3 zeichnet Buchstaben aus "#", die durch FIGLET_FILL_CHAR zu gefüllten Blöcken werden
+FIGLET_FONT = "banner3"
+FIGLET_FONT_STROKE_CHAR = "#"
+FIGLET_FILL_CHAR = "█"
 LOLCAT_BINARY = "lolcat"
 ANSI_HIDE_CURSOR = "\x1b[?25l"
 ANSI_SHOW_CURSOR = "\x1b[?25h"

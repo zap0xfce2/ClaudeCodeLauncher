@@ -3,10 +3,12 @@
 import os
 import select
 import shutil
+import signal
 import subprocess
 import sys
 import termios
 import tty
+from collections.abc import Callable
 
 from claude_code_launcher.constants import (
     ANSI_HIDE_CURSOR,
@@ -54,13 +56,15 @@ def _has_pending_input(fd: int) -> bool:
     return bool(readable)
 
 
-def _wait_for_dismiss() -> bool:
+def _wait_for_dismiss(redraw: Callable[[], None]) -> bool:
     """Blockiert bis ESC, Ctrl+C oder BANNER_SHELL_KEY; True = Shell angefordert.
-    Escape-Sequenzen (z. B. Pfeiltasten) werden verworfen."""
+    Escape-Sequenzen (z. B. Pfeiltasten) werden verworfen, Fenstergrößen-Änderungen rufen redraw."""
     if not sys.stdin.isatty():
         return False
     fd = sys.stdin.fileno()
     old_settings = termios.tcgetattr(fd)
+    # os.read wird nach dem Handler automatisch fortgesetzt (PEP 475), der Banner bleibt aktiv
+    old_winch_handler = signal.signal(signal.SIGWINCH, lambda signum, frame: redraw())
     try:
         tty.setcbreak(fd)
         while True:
@@ -77,20 +81,26 @@ def _wait_for_dismiss() -> bool:
         # Ctrl+C schließt nur den Banner, nicht den ganzen Launcher
         return False
     finally:
+        signal.signal(signal.SIGWINCH, old_winch_handler)
         termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
+
+
+def _draw_banner(name: str) -> None:
+    """Zeichnet name zentriert für die aktuelle Terminalgröße."""
+    subprocess.run([CLEAR_BINARY], check=False)
+    size = shutil.get_terminal_size()
+    art = _render_art(name, size.columns)
+    print("\n" * _banner_top_offset(size.lines, art.count("\n") + 1), end="")
+    _print_colored(art)
+    # Erst nach lolcat, da lolcat den Cursor wieder einblendet
+    print(ANSI_HIDE_CURSOR, end="", flush=True)
 
 
 def show_session_banner(name: str) -> bool:
     """Zeigt name als zentriertes Vollbild-Banner bis ESC/Ctrl+C/BANNER_SHELL_KEY; True = Shell angefordert."""
-    subprocess.run([CLEAR_BINARY], check=False)
-    size = shutil.get_terminal_size()
-    art = _render_art(name, size.columns)
     try:
-        print("\n" * _banner_top_offset(size.lines, art.count("\n") + 1), end="")
-        _print_colored(art)
-        # Erst nach lolcat, da lolcat den Cursor wieder einblendet
-        print(ANSI_HIDE_CURSOR, end="", flush=True)
-        return _wait_for_dismiss()
+        _draw_banner(name)
+        return _wait_for_dismiss(lambda: _draw_banner(name))
     finally:
         print(ANSI_SHOW_CURSOR, end="", flush=True)
         subprocess.run([CLEAR_BINARY], check=False)

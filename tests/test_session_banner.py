@@ -1,3 +1,5 @@
+import os
+import signal
 import subprocess
 import sys
 
@@ -36,13 +38,17 @@ class _FakeStdin:
         return 0
 
 
+def _no_redraw() -> None:
+    pass
+
+
 def _interrupting_read(fd: int, size: int) -> bytes:
     raise KeyboardInterrupt
 
 
 def test_wait_for_dismiss_returns_without_tty(monkeypatch):
     monkeypatch.setattr(sys, "stdin", _FakeStdin(is_tty=False))
-    assert session_banner._wait_for_dismiss() is False
+    assert session_banner._wait_for_dismiss(_no_redraw) is False
 
 
 def test_wait_for_dismiss_treats_ctrl_c_as_escape(monkeypatch):
@@ -51,7 +57,7 @@ def test_wait_for_dismiss_treats_ctrl_c_as_escape(monkeypatch):
     monkeypatch.setattr(session_banner.termios, "tcsetattr", lambda fd, when, attrs: None)
     monkeypatch.setattr(session_banner.tty, "setcbreak", lambda fd: None)
     monkeypatch.setattr(session_banner.os, "read", _interrupting_read)
-    assert session_banner._wait_for_dismiss() is False
+    assert session_banner._wait_for_dismiss(_no_redraw) is False
 
 
 def test_wait_for_dismiss_requests_shell_on_shell_key(monkeypatch):
@@ -60,4 +66,20 @@ def test_wait_for_dismiss_requests_shell_on_shell_key(monkeypatch):
     monkeypatch.setattr(session_banner.termios, "tcsetattr", lambda fd, when, attrs: None)
     monkeypatch.setattr(session_banner.tty, "setcbreak", lambda fd: None)
     monkeypatch.setattr(session_banner.os, "read", lambda fd, size: b"t")
-    assert session_banner._wait_for_dismiss() is True
+    assert session_banner._wait_for_dismiss(_no_redraw) is True
+
+
+def _resize_then_shell_key(fd: int, size: int) -> bytes:
+    os.kill(os.getpid(), signal.SIGWINCH)
+    return b"t"
+
+
+def test_wait_for_dismiss_redraws_on_terminal_resize(monkeypatch):
+    redraws: list[None] = []
+    monkeypatch.setattr(sys, "stdin", _FakeStdin(is_tty=True))
+    monkeypatch.setattr(session_banner.termios, "tcgetattr", lambda fd: [])
+    monkeypatch.setattr(session_banner.termios, "tcsetattr", lambda fd, when, attrs: None)
+    monkeypatch.setattr(session_banner.tty, "setcbreak", lambda fd: None)
+    monkeypatch.setattr(session_banner.os, "read", _resize_then_shell_key)
+    session_banner._wait_for_dismiss(lambda: redraws.append(None))
+    assert len(redraws) == 1

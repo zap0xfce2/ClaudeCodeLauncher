@@ -27,36 +27,58 @@ def test_render_art_passes_name_after_option_terminator(monkeypatch):
     assert calls[0][-2:] == ["--", "-v"]
 
 
-def test_render_art_fills_letters_with_blocks(monkeypatch):
+def test_render_art_trims_blank_lines_around_art(monkeypatch):
     monkeypatch.setattr(
         subprocess,
         "run",
-        lambda cmd, **kwargs: subprocess.CompletedProcess(cmd, 0, stdout="## #\n"),
+        lambda cmd, **kwargs: subprocess.CompletedProcess(
+            cmd, 0, stdout="    \n▄▄  \n    \n"
+        ),
     )
-    assert _render_art("x", 4) == "██ █"
+    assert _render_art("x", 2) == "▄▄"
 
 
-def _fake_figlet_by_font(art_by_font: dict[str, str]):
+def _fake_renderer(art_by_binary_and_font: dict[tuple[str, str], str]):
+    """Simuliert toilet/figlet; fehlende (Binary, Font)-Paare verhalten sich wie nicht installiert."""
+
     def fake_run(cmd, **kwargs):
-        font = cmd[cmd.index("-f") + 1]
-        return subprocess.CompletedProcess(cmd, 0, stdout=art_by_font[font] + "\n")
+        art = art_by_binary_and_font.get((cmd[0], cmd[cmd.index("-f") + 1]))
+        if art is None:
+            raise FileNotFoundError(cmd[0])
+        return subprocess.CompletedProcess(cmd, 0, stdout=art + "\n")
 
     return fake_run
 
 
 def test_render_art_falls_back_to_narrower_font(monkeypatch):
     monkeypatch.setattr(
-        session_banner, "FIGLET_FONTS_WIDEST_FIRST", ("wide", "narrow")
+        session_banner,
+        "BANNER_FONTS_WIDEST_FIRST",
+        (("toilet", "wide"), ("toilet", "narrow")),
     )
     monkeypatch.setattr(
-        subprocess, "run", _fake_figlet_by_font({"wide": "######", "narrow": "##"})
+        subprocess,
+        "run",
+        _fake_renderer({("toilet", "wide"): "▄▄▄▄▄▄", ("toilet", "narrow"): "▄▄"}),
     )
-    assert _render_art("x", 4) == " ██"
+    assert _render_art("x", 4) == " ▄▄"
+
+
+def test_render_art_falls_back_to_figlet_without_toilet(monkeypatch):
+    monkeypatch.setattr(
+        session_banner,
+        "BANNER_FONTS_WIDEST_FIRST",
+        (("toilet", "block"), ("figlet", "hash")),
+    )
+    monkeypatch.setattr(subprocess, "run", _fake_renderer({("figlet", "hash"): "##"}))
+    assert _render_art("x", 2) == "██"
 
 
 def test_render_art_falls_back_to_plain_text_when_no_font_fits(monkeypatch):
-    monkeypatch.setattr(session_banner, "FIGLET_FONTS_WIDEST_FIRST", ("wide",))
-    monkeypatch.setattr(subprocess, "run", _fake_figlet_by_font({"wide": "######"}))
+    monkeypatch.setattr(
+        session_banner, "BANNER_FONTS_WIDEST_FIRST", (("toilet", "wide"),)
+    )
+    monkeypatch.setattr(subprocess, "run", _fake_renderer({("toilet", "wide"): "▄▄▄▄▄▄"}))
     assert _render_art("x", 3) == " x "
 
 

@@ -83,14 +83,19 @@ def test_render_art_falls_back_to_plain_text_when_no_font_fits(monkeypatch):
 
 
 class _FakeStdin:
-    def __init__(self, is_tty: bool) -> None:
+    """TTY-Attrappe auf einer Pipe mit pending_input, damit select sofort zurückkehrt."""
+
+    def __init__(self, is_tty: bool, pending_input: bytes = b"x") -> None:
         self._is_tty = is_tty
+        self._read_fd, write_fd = os.pipe()
+        os.write(write_fd, pending_input)
+        os.close(write_fd)
 
     def isatty(self) -> bool:
         return self._is_tty
 
     def fileno(self) -> int:
-        return 0
+        return self._read_fd
 
 
 def _no_redraw() -> None:
@@ -133,17 +138,43 @@ def test_wait_for_dismiss_requests_export_on_export_key(monkeypatch):
     assert session_banner._wait_for_dismiss(_no_redraw) == "e"
 
 
-def _resize_then_shell_key(fd: int, size: int) -> bytes:
+def _send_resize_signal(fd: int) -> None:
     os.kill(os.getpid(), signal.SIGWINCH)
-    return b"t"
+
+
+def _patch_tty_with_resize(monkeypatch) -> None:
+    monkeypatch.setattr(sys, "stdin", _FakeStdin(is_tty=True, pending_input=b"t"))
+    monkeypatch.setattr(session_banner.termios, "tcgetattr", lambda fd: [])
+    monkeypatch.setattr(session_banner.termios, "tcsetattr", lambda fd, when, attrs: None)
+    monkeypatch.setattr(session_banner.tty, "setcbreak", _send_resize_signal)
 
 
 def test_wait_for_dismiss_redraws_on_terminal_resize(monkeypatch):
     redraws: list[None] = []
-    monkeypatch.setattr(sys, "stdin", _FakeStdin(is_tty=True))
-    monkeypatch.setattr(session_banner.termios, "tcgetattr", lambda fd: [])
-    monkeypatch.setattr(session_banner.termios, "tcsetattr", lambda fd, when, attrs: None)
-    monkeypatch.setattr(session_banner.tty, "setcbreak", lambda fd: None)
-    monkeypatch.setattr(session_banner.os, "read", _resize_then_shell_key)
+    _patch_tty_with_resize(monkeypatch)
     session_banner._wait_for_dismiss(lambda: redraws.append(None))
     assert len(redraws) == 1
+
+
+class _ResizingRedraw:
+    """Löst beim ersten Neuzeichnen selbst ein SIGWINCH aus und merkt sich die Verschachtelungstiefe."""
+
+    def __init__(self) -> None:
+        self.depth = 0
+        self.max_depth = 0
+        self.calls = 0
+
+    def __call__(self) -> None:
+        self.depth += 1
+        self.calls += 1
+        self.max_depth = max(self.max_depth, self.depth)
+        if self.calls == 1:
+            os.kill(os.getpid(), signal.SIGWINCH)
+        self.depth -= 1
+
+
+def test_wait_for_dismiss_never_nests_redraws(monkeypatch):
+    redraw = _ResizingRedraw()
+    _patch_tty_with_resize(monkeypatch)
+    session_banner._wait_for_dismiss(redraw)
+    assert redraw.max_depth == 1

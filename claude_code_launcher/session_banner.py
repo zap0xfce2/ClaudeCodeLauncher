@@ -23,6 +23,7 @@ from claude_code_launcher.constants import (
     FIGLET_STROKE_CHAR,
     KEY_ESC,
     LOLCAT_BINARY,
+    WAKEUP_DRAIN_SIZE,
 )
 
 
@@ -79,6 +80,16 @@ def _has_pending_input(fd: int) -> bool:
     return bool(readable)
 
 
+def _read_key_or_resize(fd: int, wakeup_fd: int) -> bytes | None:
+    """Nächstes Byte von fd; None, wenn stattdessen ein SIGWINCH eingetroffen ist."""
+    readable, _, _ = select.select([fd, wakeup_fd], [], [])
+    if wakeup_fd in readable:
+        # Ein Resize schickt oft mehrere SIGWINCH, alle zusammen ergeben ein Neuzeichnen
+        os.read(wakeup_fd, WAKEUP_DRAIN_SIZE)
+        return None
+    return os.read(fd, 1)
+
+
 def _wait_for_dismiss(redraw: Callable[[], None]) -> str | None:
     """Blockiert bis ESC, Ctrl+C (beide None) oder eine Taste aus BANNER_KEY_ACTIONS (wird zurückgegeben).
     Escape-Sequenzen (z. B. Pfeiltasten) werden verworfen, Fenstergrößen-Änderungen rufen redraw."""
@@ -86,12 +97,19 @@ def _wait_for_dismiss(redraw: Callable[[], None]) -> str | None:
         return None
     fd = sys.stdin.fileno()
     old_settings = termios.tcgetattr(fd)
-    # os.read wird nach dem Handler automatisch fortgesetzt (PEP 475), der Banner bleibt aktiv
-    old_winch_handler = signal.signal(signal.SIGWINCH, lambda signum, frame: redraw())
+    # Neuzeichnen nur in der Schleife: im Handler würde es ein laufendes lolcat unterbrechen (doppelter Text)
+    wakeup_read, wakeup_write = os.pipe()
+    os.set_blocking(wakeup_read, False)
+    os.set_blocking(wakeup_write, False)
+    old_wakeup_fd = signal.set_wakeup_fd(wakeup_write)
+    old_winch_handler = signal.signal(signal.SIGWINCH, lambda signum, frame: None)
     try:
         tty.setcbreak(fd)
         while True:
-            key = os.read(fd, 1)
+            key = _read_key_or_resize(fd, wakeup_read)
+            if key is None:
+                redraw()
+                continue
             if key.decode(errors="ignore") in BANNER_KEY_ACTIONS:
                 return key.decode()
             if key != bytes([KEY_ESC]):
@@ -105,6 +123,9 @@ def _wait_for_dismiss(redraw: Callable[[], None]) -> str | None:
         return None
     finally:
         signal.signal(signal.SIGWINCH, old_winch_handler)
+        signal.set_wakeup_fd(old_wakeup_fd)
+        os.close(wakeup_read)
+        os.close(wakeup_write)
         termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
 
 

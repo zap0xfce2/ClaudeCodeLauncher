@@ -9,6 +9,7 @@ plan_idle_timer_enabled = true
 plan_idle_timer_duration = 10
 mouse_navigation_enabled = true
 respect_gitignore = false
+always_import_export = ["CLAUDE.md", "qdrover.json"]
 prompt_manager_binary = "/path/to/qDrover"
 prompt_manager_args = "--help"
 

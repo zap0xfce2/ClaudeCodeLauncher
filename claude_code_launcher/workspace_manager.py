@@ -26,7 +26,6 @@ from .constants import (
     RSYNC_DELETE_EXCLUDED_ARG,
     RSYNC_DRY_RUN_ARG,
     RSYNC_FILE_COPY_ARGS,
-    RSYNC_GITIGNORE_ALWAYS_INCLUDE_ARG,
     RSYNC_GITIGNORE_FILENAME,
     RSYNC_GITIGNORE_IMPORT_FILTER_ARG,
     RSYNC_ITEM_LINE_REGEX,
@@ -317,12 +316,21 @@ class WorkspaceManager:
             else False
         )
 
+    def _always_include_args(self) -> list[str]:
+        """--include je Datei aus always_import_export; steht vor den .gitignore-Filtern (first-match-wins)."""
+        names = (
+            self.config_manager.config.get("always_import_export", [])
+            if self.config_manager
+            else []
+        )
+        return [f"--include={name}" for name in names]
+
     def _import_gitignore_filter_args(self) -> list[str]:
         """dir-merge liest .gitignore sender-seitig (Quelle) pro Verzeichnis, rekursiv, tolerant
         gegenüber Fehlen – daher ohne Vorab-Check immer anhängbar."""
         if not self._respects_gitignore():
             return []
-        return [RSYNC_GITIGNORE_ALWAYS_INCLUDE_ARG, RSYNC_GITIGNORE_IMPORT_FILTER_ARG]
+        return [*self._always_include_args(), RSYNC_GITIGNORE_IMPORT_FILTER_ARG]
 
     def _export_gitignore_filter_args(self) -> list[str]:
         """merge liest die Wurzel-.gitignore des Workspace einmalig lokal ein und schickt die Regeln
@@ -333,7 +341,7 @@ class WorkspaceManager:
         gitignore = self.workspace / RSYNC_GITIGNORE_FILENAME
         if not self._respects_gitignore() or not gitignore.is_file():
             return []
-        return [RSYNC_GITIGNORE_ALWAYS_INCLUDE_ARG, f"--filter=merge,- {gitignore}"]
+        return [*self._always_include_args(), f"--filter=merge,- {gitignore}"]
 
     def matched_ignore_pattern(self, filename: str, pattern_key: str) -> str | None:
         """Erstes zutreffendes Ignore-Pattern für filename unter pattern_key, oder None."""

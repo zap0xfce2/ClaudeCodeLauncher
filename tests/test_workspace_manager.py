@@ -439,3 +439,36 @@ def test_export_to_prints_full_progress(tmp_path, capsys):
     manager.export_to(tmp_path / "backup")
 
     assert "Export: 100 %" in capsys.readouterr().out
+
+
+def test_import_from_respects_gitignore_still_imports_default_qdrover_json(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / ".gitignore").write_text("qdrover.json\n")
+    (source / "qdrover.json").write_text("{}")
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    config_manager = ConfigManager(tmp_path / "config.toml")
+    config_manager.config["respect_gitignore"] = True
+    manager = WorkspaceManager(workspace, config_manager)
+
+    manager.import_from(source)
+
+    assert (workspace / "qdrover.json").read_text() == "{}"
+
+
+def test_export_to_respects_gitignore_still_exports_configured_file(tmp_path):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    (workspace / ".gitignore").write_text("notes.txt\n")
+    (workspace / "notes.txt").write_text("keep")
+    destination = tmp_path / "destination"
+    config_manager = ConfigManager(tmp_path / "config.toml")
+    config_manager.config["respect_gitignore"] = True
+    config_manager.config["always_import_export"] = ["notes.txt"]
+    manager = WorkspaceManager(workspace, config_manager)
+
+    manager.export_to(destination)
+
+    assert (destination / "notes.txt").read_text() == "keep"
+

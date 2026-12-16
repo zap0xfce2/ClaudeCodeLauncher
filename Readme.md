@@ -124,7 +124,7 @@ Die Datei `config.toml` wird automatisch im Script-Verzeichnis erstellt und kann
 | `export_ignore_patterns`       | Liste  | `[]`     | Zusätzliche Dateimuster nur für den Export; passende Einträge im Exportziel (z. B. dessen `.git`/`.env`) bleiben unangetastet           |
 | `import_ignore_patterns`       | Liste  | `[]`     | Zusätzliche Dateimuster nur für den Import                                                                                              |
 | `respect_gitignore`            | bool   | `false`  | Respektiert zusätzlich die `.gitignore` der Quelle (Import, alle Ebenen) bzw. die Wurzel-`.gitignore` des Workspace (Export, schützt gitignorierte Dateien im Ziel vor Löschung, auch bei SSH-Zielen) |
-| `always_import_export`         | list   | s. Text  | Dateinamen, die bei aktivem `respect_gitignore` trotz `.gitignore`-Treffer immer übertragen werden (Folder-Export/-Import). Default: `["CLAUDE.md", "qdrover.json"]` |
+| `always_import_export`         | list   | `[]`     | Dateinamen, die bei aktivem `respect_gitignore` trotz `.gitignore`-Treffer immer übertragen werden (Folder-Export/-Import). Leer = keine; Beispielconfig: `["CLAUDE.md", "qdrover.json"]` |
 | `claude_env`                   | Dict   | `{}`     | Umgebungsvariablen für Claude beim Start (z. B. `{ANTHROPIC_MODEL: "claude-opus-4-6"}`)                                                 |
 | `claude_instruction`           | string | `""`     | Anweisung, die beim Start automatisch als erster Prompt an Claude übergeben wird (leer = keine)                                         |
 | `ask_for_reset`                | bool   | `true`   | Nach Folder-Export: Fragen ob Workspace zurückgesetzt werden soll                                                                       |

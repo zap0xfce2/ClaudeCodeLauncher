@@ -321,6 +321,7 @@ def test_import_from_respects_gitignore_still_imports_claude_md(tmp_path):
     workspace.mkdir()
     config_manager = ConfigManager(tmp_path / "config.toml")
     config_manager.config["respect_gitignore"] = True
+    config_manager.config["always_import_export"] = ["CLAUDE.md"]
     manager = WorkspaceManager(workspace, config_manager)
 
     manager.import_from(source)
@@ -336,6 +337,7 @@ def test_export_to_respects_gitignore_still_exports_claude_md(tmp_path):
     destination = tmp_path / "destination"
     config_manager = ConfigManager(tmp_path / "config.toml")
     config_manager.config["respect_gitignore"] = True
+    config_manager.config["always_import_export"] = ["CLAUDE.md"]
     manager = WorkspaceManager(workspace, config_manager)
 
     manager.export_to(destination)
@@ -441,7 +443,7 @@ def test_export_to_prints_full_progress(tmp_path, capsys):
     assert "Export: 100 %" in capsys.readouterr().out
 
 
-def test_import_from_respects_gitignore_still_imports_default_qdrover_json(tmp_path):
+def test_import_from_respects_gitignore_still_imports_configured_qdrover_json(tmp_path):
     source = tmp_path / "source"
     source.mkdir()
     (source / ".gitignore").write_text("qdrover.json\n")
@@ -450,6 +452,7 @@ def test_import_from_respects_gitignore_still_imports_default_qdrover_json(tmp_p
     workspace.mkdir()
     config_manager = ConfigManager(tmp_path / "config.toml")
     config_manager.config["respect_gitignore"] = True
+    config_manager.config["always_import_export"] = ["qdrover.json"]
     manager = WorkspaceManager(workspace, config_manager)
 
     manager.import_from(source)
@@ -472,3 +475,7 @@ def test_export_to_respects_gitignore_still_exports_configured_file(tmp_path):
 
     assert (destination / "notes.txt").read_text() == "keep"
 
+
+def test_always_include_args_with_default_config_is_empty(tmp_path):
+    manager = WorkspaceManager(tmp_path, ConfigManager(tmp_path / "config.toml"))
+    assert manager._always_include_args() == []

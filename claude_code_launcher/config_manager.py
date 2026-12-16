@@ -38,7 +38,7 @@ class ConfigManager:
             "ask_for_reset": True,
             "dont_ask_on_export_overwrite": False,
             "respect_gitignore": False,
-            "always_import_export": ["CLAUDE.md", "qdrover.json"],
+            "always_import_export": [],
             "mouse_navigation_enabled": True,
             "recent_shortcuts": [],
             "usage_cache": {},
